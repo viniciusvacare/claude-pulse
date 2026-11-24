@@ -26,7 +26,7 @@ O ícone aparece na bandeja, ao lado do relógio. Clique nele para abrir o paine
 
 ## O que ele mostra
 
-**Ícone na bandeja:** um número colorido (verde < 60%, âmbar < 85%, vermelho ≥ 85%) que se atualiza sozinho. Pelo menu, escolha se o ícone mostra a sessão de 5h, o limite semanal ou o contexto da sessão mais recente. Há também um estilo com duas barras.
+**Ícone na bandeja:** um número colorido (verde < 60%, âmbar < 85%, vermelho ≥ 85%) que se atualiza sozinho. Pelo menu, escolha se o ícone mostra a sessão de 5h, o limite semanal, os dois (em dois ícones: o semanal tem uma faixa no topo, como uma folha de calendário) ou o contexto da sessão mais recente. Há também um estilo com duas barras.
 
 **Painel** (clique com o botão esquerdo no ícone):
 

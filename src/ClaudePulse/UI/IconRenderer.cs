@@ -14,7 +14,8 @@ public static class IconRenderer
 
     /// <param name="primary">Percentual principal (null = sem dados).</param>
     /// <param name="secondary">Segundo percentual, usado no estilo de barras.</param>
-    public static Icon Render(double? primary, double? secondary, IconStyle style, Func<double, Color> colorFor)
+    /// <param name="calendar">Desenha o número como uma folha de calendário (faixa no topo), para distinguir o ícone semanal.</param>
+    public static Icon Render(double? primary, double? secondary, IconStyle style, Func<double, Color> colorFor, bool calendar = false)
     {
         int size = Math.Max(16, SystemInformation.SmallIconSize.Width);
         using var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
@@ -28,7 +29,7 @@ public static class IconRenderer
             if (style == IconStyle.Bars)
                 DrawBars(g, size, primary, secondary, fg, colorFor);
             else
-                DrawBadge(g, size, primary, fg, colorFor);
+                DrawBadge(g, size, primary, fg, colorFor, calendar);
         }
 
         var handle = bmp.GetHicon();
@@ -82,7 +83,7 @@ public static class IconRenderer
         }
     }
 
-    private static void DrawBadge(Graphics g, int size, double? percent, Color fg, Func<double, Color> colorFor)
+    private static void DrawBadge(Graphics g, int size, double? percent, Color fg, Func<double, Color> colorFor, bool calendar)
     {
         // Quadrado arredondado na cor do nível, com o número em destaque: legível até em 16 px.
         var rect = new RectangleF(0, 0, size, size);
@@ -103,7 +104,23 @@ public static class IconRenderer
         using (var brush = new SolidBrush(background))
             g.FillPath(brush, path);
 
+        // Calendário: faixa na cor do texto no topo e o número no espaço abaixo dela.
+        float top = 0;
+        if (calendar)
+        {
+            top = MathF.Round(Math.Max(3, size * 0.22f));
+            var state = g.Save();
+            using (var clip = Shapes.Round(rect, size * 0.22f))
+                g.SetClip(clip);
+            using (var band = new SolidBrush(textColor))
+                g.FillRectangle(band, 0, 0, size, top);
+            g.Restore(state);
+        }
+        var textRect = new RectangleF(0, top - size * 0.02f, size, size - top);
+
         float fontPx = size * (text.Length >= 2 ? 0.70f : 0.80f);
+        if (calendar)
+            fontPx = Math.Min(fontPx, (size - top) * 0.95f);
         Font font;
         while (true)
         {
@@ -117,7 +134,7 @@ public static class IconRenderer
         using (font)
         using (var brush = new SolidBrush(textColor))
         using (var format = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            g.DrawString(text, font, brush, new RectangleF(0, -size * 0.02f, size, size), format);
+            g.DrawString(text, font, brush, textRect, format);
     }
 
     /// <summary>Escurece a cor até o branco atingir contraste 4,5:1 (WCAG AA) sobre ela.</summary>

@@ -11,6 +11,7 @@ public sealed class TrayApp : ApplicationContext
     private readonly UsageHistory _history = UsageHistory.Load();
     private HistoryForm? _historyForm;
     private readonly NotifyIcon _tray;
+    private readonly NotifyIcon _trayWeekly;
     private readonly ContextMenuStrip _menu;
     private readonly PopupForm _popup = new();
     private readonly System.Windows.Forms.Timer _apiTimer = new();
@@ -63,6 +64,14 @@ public sealed class TrayApp : ApplicationContext
                 TogglePopup();
         };
         _tray.BalloonTipClicked += (_, _) => ShowPopup();
+
+        // Segundo ícone, só no modo "sessão e semana": mostra o limite semanal.
+        _trayWeekly = new NotifyIcon { Text = "Claude Pulse", ContextMenuStrip = _menu };
+        _trayWeekly.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+                TogglePopup();
+        };
 
         _popup.Icon = IconRenderer.AppIcon();
         _popup.RefreshClicked += () => _ = RefreshAllAsync(force: true);
@@ -302,9 +311,22 @@ public sealed class TrayApp : ApplicationContext
         };
 
         var old = _tray.Icon;
-        _tray.Icon = IconRenderer.Render(primary, secondary, _settings.IconStyle, color);
+        // Com dois ícones, cada um mostra só o seu número; as barras repetiriam a mesma informação.
+        bool both = _settings.IconMetric == IconMetric.SessionAndWeekly;
+        _tray.Icon = IconRenderer.Render(primary, secondary, both ? IconStyle.Number : _settings.IconStyle, color);
         old?.Dispose();
         _tray.Text = BuildTooltip(session, weekly, current, contextPct);
+
+        if (both)
+        {
+            // O semanal vira uma folha de calendário para não ser confundido com o da sessão.
+            var oldWeekly = _trayWeekly.Icon;
+            _trayWeekly.Icon = IconRenderer.Render(weekly?.Percent, null, IconStyle.Number, Theme.ForLimit, calendar: true);
+            oldWeekly?.Dispose();
+            _trayWeekly.Text = "Limite semanal: " + (weekly != null ? Format.Percent(weekly.Percent) : "sem dados")
+                + (weekly?.ResetsAt is { } wr ? $" · reinicia {Format.When(wr)}" : "");
+        }
+        _trayWeekly.Visible = both;
     }
 
     private string BuildTooltip(UsageWindow? session, UsageWindow? weekly, SessionInfo? current, double? contextPct)
@@ -438,6 +460,7 @@ public sealed class TrayApp : ApplicationContext
         menu.Items.Add(Submenu("O ícone mostra",
             Choice("Sessão atual (5h)", () => _settings.IconMetric == IconMetric.Session, () => _settings.IconMetric = IconMetric.Session),
             Choice("Limite semanal", () => _settings.IconMetric == IconMetric.Weekly, () => _settings.IconMetric = IconMetric.Weekly),
+            Choice("Sessão e semana (dois ícones)", () => _settings.IconMetric == IconMetric.SessionAndWeekly, () => _settings.IconMetric = IconMetric.SessionAndWeekly),
             Choice("Contexto da sessão mais recente", () => _settings.IconMetric == IconMetric.Context, () => _settings.IconMetric = IconMetric.Context)));
         menu.Items.Add(Submenu("Estilo do ícone",
             Choice("Número colorido", () => _settings.IconStyle == IconStyle.Number, () => _settings.IconStyle = IconStyle.Number),
@@ -586,6 +609,8 @@ public sealed class TrayApp : ApplicationContext
         _historyForm?.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
+        _trayWeekly.Visible = false;
+        _trayWeekly.Dispose();
         _popup.Dispose();
         _menu.Dispose();
         base.ExitThreadCore();

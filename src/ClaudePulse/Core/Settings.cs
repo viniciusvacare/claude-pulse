@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace ClaudePulse.Core;
 
-public enum IconMetric { Session, Weekly, Context }
+public enum IconMetric { Session, Weekly, Context, SessionAndWeekly }
 
 public enum IconStyle { Number, Bars }
 
